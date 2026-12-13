@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Wajib untuk APK rilis: akses Open Library API (Modul 10 Langkah C.1) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="bukuqu_3010"
         android:name="${applicationName}"
@@ -43,3 +45,4 @@
         </intent>
     </queries>
 </manifest>
+
