@@ -1,5 +1,8 @@
 import 'package:bukuqu_3010/models/book.dart';
+import 'package:bukuqu_3010/pages/settings_page.dart';
+import 'package:bukuqu_3010/providers/settings_provider.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
+import 'package:bukuqu_3010/widgets/book_grid_card.dart';
 import 'package:bukuqu_3010/widgets/book_tile.dart';
 import 'package:bukuqu_3010/widgets/error_view.dart';
 import 'package:bukuqu_3010/widgets/reading_list_badge_button.dart';
@@ -69,6 +72,9 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Pilihan list/grid dibaca dari SettingsProvider (tersimpan di HP)
+    final settings = context.watch<SettingsProvider>();
+    final isGrid = settings.isGrid;
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -81,7 +87,23 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-        actions: const [ReadingListBadgeButton()],
+        actions: [
+          IconButton(
+            tooltip: isGrid ? 'Tampilan list' : 'Tampilan grid',
+            icon: Icon(isGrid ? Icons.view_list : Icons.grid_view),
+            // tidak perlu setState: setGrid memanggil notifyListeners
+            onPressed: () => settings.setGrid(!isGrid),
+          ),
+          const ReadingListBadgeButton(),
+          IconButton(
+            tooltip: 'Pengaturan',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const SettingsPage()),
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -152,11 +174,7 @@ class _HomePageState extends State<HomePage> {
                     Expanded(
                       child: RefreshIndicator(
                         onRefresh: _refresh,
-                        child: ListView.builder(
-                          itemCount: books.length,
-                          itemBuilder: (context, index) =>
-                              BookTile(book: books[index]),
-                        ),
+                        child: isGrid ? _buildGrid(books) : _buildList(books),
                       ),
                     ),
                   ],
@@ -166,6 +184,29 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildList(List<Book> books) {
+    return ListView.builder(
+      itemCount: books.length,
+      itemBuilder: (context, index) => BookTile(book: books[index]),
+    );
+  }
+
+  /// Grid dua kolom (Modul 7 Langkah C.2).
+  Widget _buildGrid(List<Book> books) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(8),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        // lebar : tinggi. Sampul buku tinggi (2 : 3) ditambah dua baris teks.
+        childAspectRatio: 0.55,
+      ),
+      itemCount: books.length,
+      itemBuilder: (context, index) => BookGridCard(book: books[index]),
     );
   }
 }
