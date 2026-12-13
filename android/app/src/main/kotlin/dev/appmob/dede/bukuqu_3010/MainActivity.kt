@@ -1,4 +1,4 @@
-package com.example.bukuqu_3010
+package dev.appmob.dede.bukuqu_3010
 
 import io.flutter.embedding.android.FlutterActivity
 
