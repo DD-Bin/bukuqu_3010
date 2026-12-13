@@ -2,6 +2,7 @@ import 'package:bukuqu_3010/models/book.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
 import 'package:bukuqu_3010/widgets/book_tile.dart';
 import 'package:bukuqu_3010/widgets/error_view.dart';
+import 'package:bukuqu_3010/widgets/reading_list_badge_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -17,7 +18,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  /// Kata kunci awal saat aplikasi dibuka.
+  /// Kata kunci awal saat aplikasi dibuka (sama dengan URL API yang didaftarkan).
   static const _defaultQuery = 'subject:fiction';
 
   final _searchController = TextEditingController();
@@ -80,6 +81,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
+        actions: const [ReadingListBadgeButton()],
       ),
       body: Column(
         children: [

@@ -1,4 +1,5 @@
 import 'package:bukuqu_3010/pages/home_page.dart';
+import 'package:bukuqu_3010/providers/reading_list_provider.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
 import 'package:bukuqu_3010/widgets/identity_footer.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,8 @@ void main() {
   runApp(
     MultiProvider(
       providers: [
+        // State bersama "ingin dibaca" (Modul 6 Langkah C.2)
+        ChangeNotifierProvider(create: (context) => ReadingListProvider()),
         // Provider biasa (Modul 8 Langkah B.2): BookService tidak menyimpan
         // state yang berubah, jadi tidak perlu ChangeNotifier.
         Provider(
