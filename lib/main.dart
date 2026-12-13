@@ -2,6 +2,7 @@ import 'package:bukuqu_3010/pages/home_page.dart';
 import 'package:bukuqu_3010/providers/reading_list_provider.dart';
 import 'package:bukuqu_3010/providers/settings_provider.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
+import 'package:bukuqu_3010/services/reading_list_database.dart';
 import 'package:bukuqu_3010/widgets/identity_footer.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -17,15 +18,17 @@ Future<void> main() async {
   // Pengaturan dibaca sebelum runApp, agar tampilan pertama
   // langsung memakai tema yang benar (tidak berkedip terang).
   final settings = SettingsProvider();
-  await settings.load();
+  final readingList = ReadingListProvider(ReadingListDatabase());
+  // Keduanya dimuat bersamaan, lalu ditunggu sampai selesai (Modul 9 B.6)
+  await Future.wait([settings.load(), readingList.load()]);
 
   runApp(
     MultiProvider(
       providers: [
         // .value karena objeknya sudah dibuat di atas
         ChangeNotifierProvider.value(value: settings),
-        // State bersama "ingin dibaca" (Modul 6 Langkah C.2)
-        ChangeNotifierProvider(create: (context) => ReadingListProvider()),
+        // State bersama "ingin dibaca", isinya dari SQLite
+        ChangeNotifierProvider.value(value: readingList),
         // Provider biasa (Modul 8 Langkah B.2): BookService tidak menyimpan
         // state yang berubah, jadi tidak perlu ChangeNotifier.
         Provider(
