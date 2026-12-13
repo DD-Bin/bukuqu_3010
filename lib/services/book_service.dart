@@ -26,7 +26,7 @@ class BookService {
   static const _headers = {'User-Agent': 'BukuQu/1.0 (tugas kuliah Unand)'};
 
   /// GET /search.json?q=... — mencari buku berdasarkan kata kunci.
-  Future<List<Book>> searchBooks(String query, {int limit = 30}) async {
+  Future<List<Book>> searchBooks(String query, {int limit = 20}) async {
     // replace(queryParameters: ...) meng-encode spasi dan karakter khusus
     // dengan benar (saran Latihan 1 Modul 8).
     final uri = Uri.parse('$_baseUrl/search.json').replace(
