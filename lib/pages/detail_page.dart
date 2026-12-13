@@ -2,6 +2,8 @@ import 'package:bukuqu_3010/models/book.dart';
 import 'package:bukuqu_3010/providers/reading_list_provider.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
 import 'package:bukuqu_3010/widgets/book_cover.dart';
+import 'package:bukuqu_3010/widgets/book_hero.dart';
+import 'package:bukuqu_3010/widgets/bookmark_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -42,7 +44,7 @@ class _DetailPageState extends State<DetailPage> {
         actions: [
           IconButton(
             tooltip: isSaved ? 'Hapus dari ingin dibaca' : 'Tambah ke ingin dibaca',
-            icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+            icon: BookmarkIcon(isSaved: isSaved),
             onPressed: () => context.read<ReadingListProvider>().toggle(book),
           ),
         ],
@@ -51,12 +53,16 @@ class _DetailPageState extends State<DetailPage> {
         padding: const EdgeInsets.all(16),
         children: [
           Center(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 180,
-                height: 270,
-                child: BookCover(url: book.coverUrl(size: 'L')),
+            child: SizedBox(
+              width: 180,
+              height: 270,
+              // Tag sama dengan di daftar dan grid, jadi sampul beranimasi
+              child: BookHero(
+                bookId: book.id,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: BookCover(url: book.coverUrl(size: 'L')),
+                ),
               ),
             ),
           ),

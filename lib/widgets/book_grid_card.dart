@@ -2,6 +2,8 @@ import 'package:bukuqu_3010/models/book.dart';
 import 'package:bukuqu_3010/pages/detail_page.dart';
 import 'package:bukuqu_3010/providers/reading_list_provider.dart';
 import 'package:bukuqu_3010/widgets/book_cover.dart';
+import 'package:bukuqu_3010/widgets/book_hero.dart';
+import 'package:bukuqu_3010/widgets/bookmark_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -32,7 +34,10 @@ class BookGridCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  BookCover(url: book.coverUrl(), cacheWidth: 500),
+                  BookHero(
+                    bookId: book.id,
+                    child: BookCover(url: book.coverUrl(), cacheWidth: 500),
+                  ),
                   Positioned(
                     top: 4,
                     right: 4,
@@ -40,9 +45,7 @@ class BookGridCard extends StatelessWidget {
                       tooltip: isSaved
                           ? 'Hapus dari ingin dibaca'
                           : 'Tambah ke ingin dibaca',
-                      icon: Icon(
-                        isSaved ? Icons.bookmark : Icons.bookmark_border,
-                      ),
+                      icon: BookmarkIcon(isSaved: isSaved),
                       onPressed: () =>
                           context.read<ReadingListProvider>().toggle(book),
                     ),
