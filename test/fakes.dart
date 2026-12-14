@@ -1,8 +1,10 @@
 // Objek tiruan untuk pengujian: tanpa Firebase dan tanpa SQLite.
 import 'dart:async';
 
+import 'package:bukuqu_3010/models/book.dart';
 import 'package:bukuqu_3010/models/saved_book.dart';
 import 'package:bukuqu_3010/services/auth_service.dart';
+import 'package:bukuqu_3010/services/book_cache.dart';
 import 'package:bukuqu_3010/services/reading_list_database.dart';
 
 /// AuthService tiruan: tanpa Firebase. Password yang benar hanya [password].
@@ -65,4 +67,17 @@ class MemoryReadingListStore implements ReadingListStore {
   Future<void> delete(String id) async {
     rows.removeWhere((s) => s.book.id == id);
   }
+}
+
+/// BookCache di memori, pengganti SQLite saat pengujian.
+class MemoryBookCache implements BookCache {
+  final Map<String, List<Book>> saved = {};
+
+  @override
+  Future<void> save(String query, List<Book> books) async {
+    saved[query] = [...books];
+  }
+
+  @override
+  Future<List<Book>?> load(String query) async => saved[query];
 }

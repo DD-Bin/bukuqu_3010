@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bukuqu_3010/models/book.dart';
 import 'package:bukuqu_3010/pages/settings_page.dart';
 import 'package:bukuqu_3010/providers/settings_provider.dart';
+import 'package:bukuqu_3010/services/book_cache.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
 import 'package:bukuqu_3010/widgets/book_grid_card.dart';
 import 'package:bukuqu_3010/widgets/book_tile.dart';
@@ -17,6 +18,8 @@ import 'package:provider/provider.dart';
 /// pull-to-refresh mengikuti Modul 8 Langkah B.4. Karena ada BONUS paginasi
 /// (infinite scroll), FutureBuilder diganti state biasa: daftar buku disimpan
 /// di [_books] dan halaman berikutnya DITAMBAHKAN ke daftar itu.
+/// BONUS cache offline: halaman pertama setiap kata kunci disimpan di SQLite
+/// dan ditampilkan kembali bila request gagal.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -49,6 +52,10 @@ class _HomePageState extends State<HomePage> {
   bool _hasMore = true; // apakah masih ada halaman berikutnya
   Object? _error; // error saat memuat halaman pertama
 
+  /// BONUS (cache offline): true bila daftar yang tampil berasal dari cache
+  /// karena request ke API gagal (misalnya tidak ada internet).
+  bool _fromCache = false;
+
   /// Nomor permintaan. Jika pengguna mencari kata lain sebelum request lama
   /// selesai, hasil request lama diabaikan agar tidak menimpa hasil baru.
   int _requestId = 0;
@@ -72,6 +79,8 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadFirstPage() async {
     // Dibaca sebelum await (aturan yang sama dengan LoginPage)
     final service = context.read<BookService>();
+    final cache = context.read<BookCache>();
+    final query = _query;
     final requestId = ++_requestId;
     setState(() {
       _loading = true;
@@ -79,7 +88,7 @@ class _HomePageState extends State<HomePage> {
       _error = null;
     });
     try {
-      final books = await service.searchBooks(_query, limit: _pageSize);
+      final books = await service.searchBooks(query, limit: _pageSize);
       // Halaman sudah ditutup, atau sudah ada pencarian yang lebih baru
       if (!mounted || requestId != _requestId) return;
       setState(() {
@@ -89,12 +98,32 @@ class _HomePageState extends State<HomePage> {
         _page = 1;
         // Halaman penuh berarti kemungkinan masih ada halaman berikutnya
         _hasMore = books.length == _pageSize;
+        _fromCache = false;
       });
+      // Simpan hasil terbaru ke cache. Kegagalan cache tidak boleh
+      // mengganggu tampilan, jadi errornya diabaikan.
+      cache.save(query, books).catchError((_) {});
     } catch (e) {
+      // Request gagal: coba tampilkan hasil tersimpan untuk kata kunci ini
+      List<Book>? cached;
+      try {
+        cached = await cache.load(query);
+      } catch (_) {
+        // cache gagal dibaca: diperlakukan seperti tidak ada cache
+      }
+      final saved = cached; // final agar aman dipakai di dalam setState
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _books.clear();
-        _error = e;
+        if (saved != null && saved.isNotEmpty) {
+          _books.addAll(saved);
+          _fromCache = true;
+          _hasMore = false; // halaman berikutnya butuh internet
+          _error = null;
+        } else {
+          _fromCache = false;
+          _error = e; // tidak ada cache: tampilkan error state
+        }
       });
     } finally {
       if (mounted && requestId == _requestId) {
@@ -107,6 +136,7 @@ class _HomePageState extends State<HomePage> {
   /// ke akhir daftar. Dipanggil saat daftar digulir mendekati bawah.
   Future<void> _loadMore() async {
     if (_loading || _loadingMore || !_hasMore || _error != null) return;
+    if (_fromCache) return; // mode offline: tidak memuat halaman berikutnya
     final service = context.read<BookService>();
     final messenger = ScaffoldMessenger.of(context);
     final requestId = _requestId;
@@ -269,6 +299,9 @@ class _HomePageState extends State<HomePage> {
         // Saat mencari ulang, data lama tetap tampil dan
         // garis progres kecil menandakan request sedang berjalan.
         if (_loading) const LinearProgressIndicator(),
+        // BONUS (cache offline): penanda bahwa data berasal dari cache,
+        // tetap dengan tombol coba lagi (error state tetap terlihat).
+        if (_fromCache) _buildOfflineBanner(),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _loadFirstPage, // tarik ke bawah = muat ulang
@@ -278,6 +311,33 @@ class _HomePageState extends State<HomePage> {
         // Garis progres di bawah saat halaman berikutnya sedang dimuat
         if (_loadingMore) const LinearProgressIndicator(),
       ],
+    );
+  }
+
+  /// Pita di atas daftar saat menampilkan data dari cache (mode offline).
+  Widget _buildOfflineBanner() {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+        child: Row(
+          children: [
+            Icon(Icons.cloud_off, color: scheme.onErrorContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Tidak ada koneksi internet. Menampilkan data tersimpan.',
+                style: TextStyle(color: scheme.onErrorContainer),
+              ),
+            ),
+            TextButton(
+              onPressed: _loadFirstPage,
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
