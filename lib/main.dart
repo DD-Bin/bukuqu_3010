@@ -1,9 +1,11 @@
+import 'package:bukuqu_3010/firebase_options.dart';
 import 'package:bukuqu_3010/pages/home_page.dart';
 import 'package:bukuqu_3010/providers/reading_list_provider.dart';
 import 'package:bukuqu_3010/providers/settings_provider.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
 import 'package:bukuqu_3010/services/reading_list_database.dart';
 import 'package:bukuqu_3010/widgets/identity_footer.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +16,12 @@ const Color kSeedColor = Color(0xFF1F5C8B);
 Future<void> main() async {
   // Wajib sebelum memakai plugin di dalam main (Modul 9 Langkah A.3)
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Menghubungkan aplikasi dengan project Firebase milik sendiri
+  // (Modul 10 Langkah B.7). Harus di-await sebelum runApp.
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   // Pengaturan dibaca sebelum runApp, agar tampilan pertama
   // langsung memakai tema yang benar (tidak berkedip terang).

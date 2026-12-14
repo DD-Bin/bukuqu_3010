@@ -13,3 +13,6 @@ key.properties
 **/*.keystore
 **/*.jks
 /build/
+
+# Cache sesi Kotlin (dibuat otomatis saat build)
+.kotlin/
