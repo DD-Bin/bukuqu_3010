@@ -5,10 +5,13 @@ import 'package:bukuqu_3010/pages/settings_page.dart';
 import 'package:bukuqu_3010/providers/settings_provider.dart';
 import 'package:bukuqu_3010/services/book_cache.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
-import 'package:bukuqu_3010/widgets/book_grid_card.dart';
-import 'package:bukuqu_3010/widgets/book_tile.dart';
+import 'package:bukuqu_3010/widgets/book_grid_view.dart';
+import 'package:bukuqu_3010/widgets/book_list_view.dart';
+import 'package:bukuqu_3010/widgets/empty_view.dart';
 import 'package:bukuqu_3010/widgets/error_view.dart';
+import 'package:bukuqu_3010/widgets/offline_banner.dart';
 import 'package:bukuqu_3010/widgets/reading_list_badge_button.dart';
+import 'package:bukuqu_3010/widgets/search_field.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -235,28 +238,14 @@ class _HomePageState extends State<HomePage> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              textInputAction: TextInputAction.search,
-              onChanged: _onSearchChanged, // bonus: debounce
-              onSubmitted: _search, // tombol cari di keyboard tetap berfungsi
-              decoration: InputDecoration(
-                hintText: 'Cari judul atau penulis',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: IconButton(
-                  tooltip: 'Hapus pencarian',
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _searchController.clear();
-                    _search('');
-                  },
-                ),
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
+          SearchField(
+            controller: _searchController,
+            onChanged: _onSearchChanged, // bonus: debounce
+            onSubmitted: _search, // tombol cari di keyboard
+            onClear: () {
+              _searchController.clear();
+              _search('');
+            },
           ),
           // Expanded: daftar mengisi sisa layar di dalam Column (Modul 7)
           Expanded(child: _buildBody(isGrid)),
@@ -282,14 +271,8 @@ class _HomePageState extends State<HomePage> {
 
     // 3. Keadaan kosong: request berhasil tetapi tidak ada hasil
     if (_books.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            'Tidak ada buku untuk "$_query".\nCoba kata kunci lain.',
-            textAlign: TextAlign.center,
-          ),
-        ),
+      return EmptyView(
+        message: 'Tidak ada buku untuk "$_query".\nCoba kata kunci lain.',
       );
     }
 
@@ -301,98 +284,22 @@ class _HomePageState extends State<HomePage> {
         if (_loading) const LinearProgressIndicator(),
         // BONUS (cache offline): penanda bahwa data berasal dari cache,
         // tetap dengan tombol coba lagi (error state tetap terlihat).
-        if (_fromCache) _buildOfflineBanner(),
+        if (_fromCache) OfflineBanner(onRetry: _loadFirstPage),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _loadFirstPage, // tarik ke bawah = muat ulang
-            child: isGrid ? _buildGrid() : _buildList(),
+            child: isGrid
+                ? BookGridView(books: _books, controller: _scrollController)
+                : BookListView(
+                    books: _books,
+                    controller: _scrollController,
+                    hasMore: _hasMore,
+                  ),
           ),
         ),
         // Garis progres di bawah saat halaman berikutnya sedang dimuat
         if (_loadingMore) const LinearProgressIndicator(),
       ],
-    );
-  }
-
-  /// Pita di atas daftar saat menampilkan data dari cache (mode offline).
-  Widget _buildOfflineBanner() {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.errorContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-        child: Row(
-          children: [
-            Icon(Icons.cloud_off, color: scheme.onErrorContainer),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Tidak ada koneksi internet. Menampilkan data tersimpan.',
-                style: TextStyle(color: scheme.onErrorContainer),
-              ),
-            ),
-            TextButton(
-              onPressed: _loadFirstPage,
-              child: const Text('Coba lagi'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildList() {
-    return ListView.builder(
-      controller: _scrollController,
-      // Satu baris tambahan di akhir untuk keterangan paginasi
-      itemCount: _books.length + 1,
-      itemBuilder: (context, index) {
-        if (index == _books.length) return _buildListEnd();
-        // BONUS (responsif): di layar lebar daftar tidak melebar penuh,
-        // tetapi dibatasi 720 dp di tengah agar tetap mudah dibaca.
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: BookTile(book: _books[index]),
-          ),
-        );
-      },
-    );
-  }
-
-  /// Keterangan di akhir daftar: semua buku sudah dimuat, atau ruang kosong
-  /// tempat halaman berikutnya akan muncul.
-  Widget _buildListEnd() {
-    if (_hasMore) return const SizedBox(height: 48);
-    return const Padding(
-      padding: EdgeInsets.all(16),
-      child: Text('Semua buku sudah ditampilkan', textAlign: TextAlign.center),
-    );
-  }
-
-  /// Grid (Modul 7 Langkah C.2).
-  /// BONUS (responsif): jumlah kolom mengikuti lebar layar memakai
-  /// LayoutBuilder, jadi di tablet atau mode landscape kolomnya bertambah.
-  Widget _buildGrid() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Satu kartu kira-kira selebar 180 dp: HP potret 2 kolom,
-        // HP landscape 3 sampai 4 kolom, tablet lebih banyak (maksimal 6).
-        final columns = (constraints.maxWidth / 180).floor().clamp(2, 6).toInt();
-        return GridView.builder(
-          controller: _scrollController,
-          padding: const EdgeInsets.all(8),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            // lebar : tinggi. Sampul buku tinggi (2 : 3) ditambah dua baris teks.
-            childAspectRatio: 0.55,
-          ),
-          itemCount: _books.length,
-          itemBuilder: (context, index) => BookGridCard(book: _books[index]),
-        );
-      },
     );
   }
 }
