@@ -217,23 +217,39 @@ class _HomePageState extends State<HomePage> {
   Widget _buildList(List<Book> books) {
     return ListView.builder(
       itemCount: books.length,
-      itemBuilder: (context, index) => BookTile(book: books[index]),
+      // BONUS (responsif): di layar lebar daftar tidak melebar penuh,
+      // tetapi dibatasi 720 dp di tengah agar tetap mudah dibaca.
+      itemBuilder: (context, index) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: BookTile(book: books[index]),
+        ),
+      ),
     );
   }
 
-  /// Grid dua kolom (Modul 7 Langkah C.2).
+  /// Grid (Modul 7 Langkah C.2).
+  /// BONUS (responsif): jumlah kolom mengikuti lebar layar memakai
+  /// LayoutBuilder, jadi di tablet atau mode landscape kolomnya bertambah.
   Widget _buildGrid(List<Book> books) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(8),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        // lebar : tinggi. Sampul buku tinggi (2 : 3) ditambah dua baris teks.
-        childAspectRatio: 0.55,
-      ),
-      itemCount: books.length,
-      itemBuilder: (context, index) => BookGridCard(book: books[index]),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Satu kartu kira-kira selebar 180 dp: HP potret 2 kolom,
+        // HP landscape 3 sampai 4 kolom, tablet lebih banyak (maksimal 6).
+        final columns = (constraints.maxWidth / 180).floor().clamp(2, 6).toInt();
+        return GridView.builder(
+          padding: const EdgeInsets.all(8),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            // lebar : tinggi. Sampul buku tinggi (2 : 3) ditambah dua baris teks.
+            childAspectRatio: 0.55,
+          ),
+          itemCount: books.length,
+          itemBuilder: (context, index) => BookGridCard(book: books[index]),
+        );
+      },
     );
   }
 }

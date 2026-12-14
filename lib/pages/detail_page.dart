@@ -49,7 +49,12 @@ class _DetailPageState extends State<DetailPage> {
           ),
         ],
       ),
-      body: ListView(
+      // BONUS (responsif): isi detail dibatasi 720 dp dan diletakkan di tengah,
+      // sehingga di tablet atau landscape teks tidak melebar terlalu panjang.
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Center(
@@ -129,6 +134,8 @@ class _DetailPageState extends State<DetailPage> {
             ),
           ],
         ],
+          ),
+        ),
       ),
     );
   }
