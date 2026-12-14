@@ -1,7 +1,8 @@
 import 'package:bukuqu_3010/firebase_options.dart';
-import 'package:bukuqu_3010/pages/home_page.dart';
+import 'package:bukuqu_3010/pages/auth_gate.dart';
 import 'package:bukuqu_3010/providers/reading_list_provider.dart';
 import 'package:bukuqu_3010/providers/settings_provider.dart';
+import 'package:bukuqu_3010/services/auth_service.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
 import 'package:bukuqu_3010/services/reading_list_database.dart';
 import 'package:bukuqu_3010/widgets/identity_footer.dart';
@@ -37,6 +38,8 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: settings),
         // State bersama "ingin dibaca", isinya dari SQLite
         ChangeNotifierProvider.value(value: readingList),
+        // Provider biasa: perubahan status login dikirim lewat Stream
+        Provider<AuthService>(create: (context) => FirebaseAuthService()),
         // Provider biasa (Modul 8 Langkah B.2): BookService tidak menyimpan
         // state yang berubah, jadi tidak perlu ChangeNotifier.
         Provider(
@@ -71,7 +74,7 @@ class BukuQuApp extends StatelessWidget {
       themeMode: themeMode,
       // builder membungkus Navigator, jadi footer tampil di semua halaman
       builder: (context, child) => IdentityFooter(child: child!),
-      home: const HomePage(),
+      home: const AuthGate(), // login dulu, baru HomePage
     );
   }
 }
