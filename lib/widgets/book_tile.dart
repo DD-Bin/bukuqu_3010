@@ -5,10 +5,6 @@ import 'package:bukuqu_3010/widgets/book_hero.dart';
 import 'package:bukuqu_3010/widgets/bookmark_button.dart';
 import 'package:flutter/material.dart';
 
-/// Satu buku di tampilan list, berbentuk kartu.
-/// Gagasan dari Modul 6 (RecipeTile) dan Modul 7 (thumbnail membulat),
-/// tetapi tampilannya dibuat berbeda: kartu dengan sampul lebih besar
-/// dan label kecil untuk tahun terbit serta jumlah edisi.
 class BookTile extends StatelessWidget {
   const BookTile({super.key, required this.book});
 
@@ -21,9 +17,8 @@ class BookTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Card(
-        clipBehavior: Clip.antiAlias, // efek sentuh ikut sudut kartu
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          // Passing data lewat constructor (Modul 4 dan Modul 6)
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => DetailPage(book: book)),
@@ -35,13 +30,11 @@ class BookTile extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 64,
-                  height: 96, // rasio sampul buku kira-kira 2 : 3
-                  // Sampul "terbang" ke halaman detail (tag sama dengan Detail)
+                  height: 96,
                   child: BookHero(
                     bookId: book.id,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      // 64 dp x 3 (kepadatan layar umum) = 192 pixel
                       child: BookCover(
                         url: book.coverUrl(size: 'M'),
                         cacheWidth: 192,
@@ -89,7 +82,10 @@ class BookTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                BookmarkButton(book: book),
+                SizedBox(
+                  height: 96,
+                  child: Center(child: BookmarkButton(book: book)),
+                ),
               ],
             ),
           ),
@@ -99,7 +95,6 @@ class BookTile extends StatelessWidget {
   }
 }
 
-/// Label kecil berikon, misalnya tahun terbit atau jumlah edisi.
 class _InfoLabel extends StatelessWidget {
   const _InfoLabel({required this.icon, required this.text});
 

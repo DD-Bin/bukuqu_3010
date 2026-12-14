@@ -1,22 +1,8 @@
-// Konfigurasi Firebase untuk BukuQu (hanya Android).
-//
-// Isi file ini setara dengan file yang dibuat `flutterfire configure`
-// (Modul 10 Langkah B.2). Nilainya diambil dari Firebase Console:
-// Project settings -> Your apps -> aplikasi Android
-// dev.appmob.dede.bukuqu_3010 -> file google-services.json.
-//
-//   apiKey            = client[0].api_key[0].current_key
-//   appId             = client[0].client_info.mobilesdk_app_id
-//   messagingSenderId = project_info.project_number
-//   projectId         = project_info.project_id
-//   storageBucket     = project_info.storage_bucket
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 class DefaultFirebaseOptions {
-  /// Memilih konfigurasi sesuai platform yang sedang berjalan.
-  /// BukuQu hanya didaftarkan untuk Android.
   static FirebaseOptions get currentPlatform {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return android;

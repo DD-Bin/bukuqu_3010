@@ -1,5 +1,3 @@
-// Unit test pemetaan kode error Firebase menjadi pesan untuk user.
-// Sumber: Modul 10 Langkah D.3.
 import 'package:bukuqu_3010/services/auth_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 

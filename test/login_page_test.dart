@@ -1,6 +1,3 @@
-// Widget test halaman login dengan FakeAuthService (tanpa Firebase).
-// Diadaptasi dari Modul 10 Langkah D.2: LoginPage diuji sendiri,
-// tidak seluruh aplikasi, agar tidak membutuhkan SQLite dan SharedPreferences.
 import 'package:bukuqu_3010/pages/login_page.dart';
 import 'package:bukuqu_3010/services/auth_service.dart';
 import 'package:flutter/material.dart';
@@ -67,5 +64,35 @@ void main() {
 
     expect(auth.currentEmail, 'dede@unand.ac.id');
     expect(find.text('Email atau password salah.'), findsNothing);
+  });
+
+  testWidgets('Daftar: konfirmasi password yang berbeda ditolak',
+      (tester) async {
+    final auth = FakeAuthService();
+    await tester.pumpWidget(buildLogin(auth));
+
+    await tester.tap(find.text('Belum punya akun? Daftar'));
+    await tester.pump();
+    expect(find.widgetWithText(TextFormField, 'Konfirmasi password'),
+        findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'dede@unand.ac.id',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'rahasia123',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Konfirmasi password'),
+      'rahasia999',
+    );
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Daftar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Daftar'));
+    await tester.pump();
+
+    expect(find.text('Password tidak sama'), findsOneWidget);
+    expect(auth.currentEmail, isNull);
   });
 }

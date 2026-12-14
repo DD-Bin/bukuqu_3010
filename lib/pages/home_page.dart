@@ -15,14 +15,6 @@ import 'package:bukuqu_3010/widgets/search_field.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// Halaman daftar buku dari Open Library.
-///
-/// Empat keadaan data (loading, data, kosong, error + coba lagi) dan
-/// pull-to-refresh mengikuti Modul 8 Langkah B.4. Karena ada BONUS paginasi
-/// (infinite scroll), FutureBuilder diganti state biasa: daftar buku disimpan
-/// di [_books] dan halaman berikutnya DITAMBAHKAN ke daftar itu.
-/// BONUS cache offline: halaman pertama setiap kata kunci disimpan di SQLite
-/// dan ditampilkan kembali bila request gagal.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -31,36 +23,27 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  /// Kata kunci awal saat aplikasi dibuka (sama dengan URL API yang didaftarkan).
   static const _defaultQuery = 'subject:fiction';
 
-  /// Jumlah buku per halaman API.
   static const _pageSize = 20;
 
   final _searchController = TextEditingController();
 
-  /// Membaca posisi gulir untuk memuat halaman berikutnya (paginasi).
   final _scrollController = ScrollController();
 
-  /// BONUS (debounce): menunda pencarian sampai pengguna berhenti mengetik.
-  /// Tanpa debounce, mengetik "harry" akan mengirim 5 request (h, ha, har, ...).
   Timer? _debounce;
   static const _debounceDelay = Duration(milliseconds: 500);
 
   String _query = _defaultQuery;
-  final List<Book> _books = []; // semua buku yang sudah dimuat
-  int _page = 0; // halaman terakhir yang sudah dimuat
-  bool _loading = true; // sedang memuat halaman pertama
-  bool _loadingMore = false; // sedang memuat halaman berikutnya
-  bool _hasMore = true; // apakah masih ada halaman berikutnya
-  Object? _error; // error saat memuat halaman pertama
+  final List<Book> _books = [];
+  int _page = 0;
+  bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = true;
+  Object? _error;
 
-  /// BONUS (cache offline): true bila daftar yang tampil berasal dari cache
-  /// karena request ke API gagal (misalnya tidak ada internet).
   bool _fromCache = false;
 
-  /// Nomor permintaan. Jika pengguna mencari kata lain sebelum request lama
-  /// selesai, hasil request lama diabaikan agar tidak menimpa hasil baru.
   int _requestId = 0;
 
   @override
@@ -72,15 +55,13 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    _searchController.dispose(); // controller wajib di-dispose
+    _searchController.dispose();
     _scrollController.dispose();
-    _debounce?.cancel(); // timer yang masih berjalan dibatalkan
+    _debounce?.cancel();
     super.dispose();
   }
 
-  /// Memuat halaman pertama: saat dibuka, mencari, coba lagi, dan refresh.
   Future<void> _loadFirstPage() async {
-    // Dibaca sebelum await (aturan yang sama dengan LoginPage)
     final service = context.read<BookService>();
     final cache = context.read<BookCache>();
     final query = _query;
@@ -92,40 +73,34 @@ class _HomePageState extends State<HomePage> {
     });
     try {
       final books = await service.searchBooks(query, limit: _pageSize);
-      // Halaman sudah ditutup, atau sudah ada pencarian yang lebih baru
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _books
           ..clear()
           ..addAll(books);
         _page = 1;
-        // Halaman penuh berarti kemungkinan masih ada halaman berikutnya
         _hasMore = books.length == _pageSize;
         _fromCache = false;
       });
-      // Simpan hasil terbaru ke cache. Kegagalan cache tidak boleh
-      // mengganggu tampilan, jadi errornya diabaikan.
       cache.save(query, books).catchError((_) {});
     } catch (e) {
-      // Request gagal: coba tampilkan hasil tersimpan untuk kata kunci ini
       List<Book>? cached;
       try {
         cached = await cache.load(query);
       } catch (_) {
-        // cache gagal dibaca: diperlakukan seperti tidak ada cache
       }
-      final saved = cached; // final agar aman dipakai di dalam setState
+      final saved = cached;
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _books.clear();
         if (saved != null && saved.isNotEmpty) {
           _books.addAll(saved);
           _fromCache = true;
-          _hasMore = false; // halaman berikutnya butuh internet
+          _hasMore = false;
           _error = null;
         } else {
           _fromCache = false;
-          _error = e; // tidak ada cache: tampilkan error state
+          _error = e;
         }
       });
     } finally {
@@ -135,11 +110,9 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// BONUS (paginasi): memuat halaman berikutnya lalu menambahkannya
-  /// ke akhir daftar. Dipanggil saat daftar digulir mendekati bawah.
   Future<void> _loadMore() async {
     if (_loading || _loadingMore || !_hasMore || _error != null) return;
-    if (_fromCache) return; // mode offline: tidak memuat halaman berikutnya
+    if (_fromCache) return;
     final service = context.read<BookService>();
     final messenger = ScaffoldMessenger.of(context);
     final requestId = _requestId;
@@ -158,7 +131,6 @@ class _HomePageState extends State<HomePage> {
       });
     } catch (e) {
       if (!mounted || requestId != _requestId) return;
-      // Daftar yang sudah tampil tetap ada; cukup beri tahu lewat SnackBar
       messenger.showSnackBar(
         SnackBar(content: Text('Gagal memuat buku berikutnya. $e')),
       );
@@ -169,41 +141,43 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// Dipanggil setiap kali daftar digulir. Jika sisa jarak ke bawah
-  /// kurang dari 300 piksel, halaman berikutnya mulai dimuat.
   void _onScroll() {
     if (_scrollController.position.extentAfter < 300) _loadMore();
   }
 
-  /// Dipanggil setiap kali isi kotak pencarian berubah.
-  /// Timer lama dibatalkan, lalu timer baru dimulai. Pencarian baru benar-benar
-  /// dijalankan jika selama 500 ms tidak ada ketikan lagi.
   void _onSearchChanged(String text) {
     _debounce?.cancel();
     _debounce = Timer(_debounceDelay, () {
-      // Halaman mungkin sudah ditutup ketika timer selesai
       if (!mounted) return;
-      // Kata kunci sama dengan yang sedang tampil: tidak perlu request ulang
       final query = text.trim().isEmpty ? _defaultQuery : text.trim();
       if (query == _query) return;
       _search(text);
     });
   }
 
-  /// Menjalankan pencarian: dari tombol cari di keyboard, tombol hapus,
-  /// atau dari timer debounce.
   void _search(String text) {
-    _debounce?.cancel(); // tombol cari ditekan: tidak perlu menunggu timer
+    _debounce?.cancel();
     final query = text.trim();
     _query = query.isEmpty ? _defaultQuery : query;
-    // Hasil baru dimulai dari atas daftar
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
     _loadFirstPage();
   }
 
+  Future<void> _reload() {
+    _debounce?.cancel();
+    final text = _searchController.text.trim();
+    _query = text.isEmpty ? _defaultQuery : text;
+    return _loadFirstPage();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    FocusScope.of(context).unfocus();
+    _search('');
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Pilihan list/grid dibaca dari SettingsProvider (tersimpan di HP)
     final settings = context.watch<SettingsProvider>();
     final isGrid = settings.isGrid;
     return Scaffold(
@@ -212,7 +186,6 @@ class _HomePageState extends State<HomePage> {
           children: [
             Image.asset('assets/images/logo.png', height: 32),
             const SizedBox(width: 8),
-            // Flexible: judul boleh mengecil bila AppBar penuh tombol (Modul 9)
             const Flexible(
               child: Text('BukuQu', overflow: TextOverflow.ellipsis),
             ),
@@ -222,7 +195,6 @@ class _HomePageState extends State<HomePage> {
           IconButton(
             tooltip: isGrid ? 'Tampilan list' : 'Tampilan grid',
             icon: Icon(isGrid ? Icons.view_list : Icons.grid_view),
-            // tidak perlu setState: setGrid memanggil notifyListeners
             onPressed: () => settings.setGrid(!isGrid),
           ),
           const ReadingListBadgeButton(),
@@ -240,54 +212,42 @@ class _HomePageState extends State<HomePage> {
         children: [
           SearchField(
             controller: _searchController,
-            onChanged: _onSearchChanged, // bonus: debounce
-            onSubmitted: _search, // tombol cari di keyboard
-            onClear: () {
-              _searchController.clear();
-              _search('');
-            },
+            onChanged: _onSearchChanged,
+            onSubmitted: _search,
+            onClear: _clearSearch,
           ),
-          // Expanded: daftar mengisi sisa layar di dalam Column (Modul 7)
+          if (_query != _defaultQuery) _buildSearchChip(),
           Expanded(child: _buildBody(isGrid)),
         ],
       ),
     );
   }
 
-  /// Memilih tampilan sesuai keadaan data (W4).
   Widget _buildBody(bool isGrid) {
-    // 1. Loading state (hanya bila belum ada data sama sekali)
     if (_loading && _books.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // 2. Error state, lengkap dengan tombol coba lagi
     if (_error != null) {
       return ErrorView(
         message: 'Gagal memuat buku.\n$_error',
-        onRetry: _loadFirstPage,
+        onRetry: _reload,
       );
     }
 
-    // 3. Keadaan kosong: request berhasil tetapi tidak ada hasil
     if (_books.isEmpty) {
       return EmptyView(
         message: 'Tidak ada buku untuk "$_query".\nCoba kata kunci lain.',
       );
     }
 
-    // 4. Data state
     return Column(
       children: [
-        // Saat mencari ulang, data lama tetap tampil dan
-        // garis progres kecil menandakan request sedang berjalan.
         if (_loading) const LinearProgressIndicator(),
-        // BONUS (cache offline): penanda bahwa data berasal dari cache,
-        // tetap dengan tombol coba lagi (error state tetap terlihat).
-        if (_fromCache) OfflineBanner(onRetry: _loadFirstPage),
+        if (_fromCache) OfflineBanner(onRetry: _reload),
         Expanded(
           child: RefreshIndicator(
-            onRefresh: _loadFirstPage, // tarik ke bawah = muat ulang
+            onRefresh: _reload,
             child: isGrid
                 ? BookGridView(books: _books, controller: _scrollController)
                 : BookListView(
@@ -297,9 +257,26 @@ class _HomePageState extends State<HomePage> {
                   ),
           ),
         ),
-        // Garis progres di bawah saat halaman berikutnya sedang dimuat
         if (_loadingMore) const LinearProgressIndicator(),
       ],
+    );
+  }
+
+  Widget _buildSearchChip() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: InputChip(
+          avatar: const Icon(Icons.search, size: 18),
+          label: Text(
+            'Hasil untuk "$_query"',
+            overflow: TextOverflow.ellipsis,
+          ),
+          onDeleted: _clearSearch,
+          deleteButtonTooltipMessage: 'Kembali ke daftar awal',
+        ),
+      ),
     );
   }
 }

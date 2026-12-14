@@ -5,8 +5,6 @@ import 'package:bukuqu_3010/widgets/book_hero.dart';
 import 'package:bukuqu_3010/widgets/bookmark_button.dart';
 import 'package:flutter/material.dart';
 
-/// Kartu buku untuk tampilan grid.
-/// Sumber: Modul 7 Langkah C.1 (RecipeGridCard), Recipe diganti Book.
 class BookGridCard extends StatelessWidget {
   const BookGridCard({super.key, required this.book});
 
@@ -16,7 +14,7 @@ class BookGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Card(
-      clipBehavior: Clip.antiAlias, // gambar ikut terpotong sesuai sudut Card
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.push(
           context,
@@ -25,8 +23,6 @@ class BookGridCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Expanded + Stack: sampul mengisi sisa tinggi kartu,
-            // tombol penanda diletakkan di atas sampul.
             Expanded(
               child: Stack(
                 fit: StackFit.expand,
@@ -51,7 +47,7 @@ class BookGridCard extends StatelessWidget {
                   Text(
                     book.title,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis, // judul panjang dipotong "…"
+                    overflow: TextOverflow.ellipsis,
                     style: textTheme.titleSmall,
                   ),
                   const SizedBox(height: 2),

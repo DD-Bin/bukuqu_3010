@@ -3,10 +3,6 @@ import 'package:bukuqu_3010/providers/reading_list_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// Tombol di AppBar dengan badge jumlah buku "ingin dibaca".
-/// Sumber: Modul 6 Langkah C.6 (FavoriteBadgeButton).
-/// Dibuat sebagai widget terpisah agar hanya bagian ini yang rebuild
-/// ketika jumlahnya berubah.
 class ReadingListBadgeButton extends StatelessWidget {
   const ReadingListBadgeButton({super.key});
 

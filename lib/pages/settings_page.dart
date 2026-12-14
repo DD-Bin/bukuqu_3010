@@ -3,20 +3,14 @@ import 'package:bukuqu_3010/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// Halaman Pengaturan dan Profil.
-/// Sumber: Modul 9 Langkah A.5 (SettingsPage), ditambah bagian akun dan
-/// tombol Keluar dari Modul 10 Langkah B.8. Tampilan dibuat berbeda:
-/// kartu profil di atas, lalu pengaturan dikelompokkan per bagian.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
-    // Profil: email akun yang sedang masuk (Modul 10 Langkah B.8)
     final email = context.read<AuthService>().currentEmail;
     final scheme = Theme.of(context).colorScheme;
-    // Huruf pertama email sebagai avatar, misalnya "D"
     final initial =
         (email == null || email.isEmpty) ? '?' : email[0].toUpperCase();
     return Scaffold(
@@ -58,9 +52,6 @@ class SettingsPage extends StatelessWidget {
             title: Text('Keluar', style: TextStyle(color: scheme.error)),
             onTap: () {
               final auth = context.read<AuthService>();
-              // Tutup semua halaman di atas AuthGate lebih dulu, lalu logout.
-              // Tanpa popUntil, halaman Pengaturan tetap tampil di atas
-              // LoginPage. AuthGate otomatis menampilkan LoginPage.
               Navigator.of(context).popUntil((route) => route.isFirst);
               auth.signOut();
             },
@@ -79,7 +70,6 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
-/// Judul kecil di atas setiap kelompok pengaturan.
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text);
 

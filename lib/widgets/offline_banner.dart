@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// BONUS (cache offline): pita di atas daftar saat buku yang tampil
-/// berasal dari cache karena tidak ada internet. Tetap ada tombol coba lagi.
 class OfflineBanner extends StatelessWidget {
   const OfflineBanner({super.key, required this.onRetry});
 

@@ -2,9 +2,6 @@ import 'package:bukuqu_3010/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// Halaman masuk dan daftar (satu form, dua mode).
-/// Sumber: Modul 10 Langkah B.6 (LoginPage). Perubahan: teks judul BukuQu,
-/// latar biru, dan form diletakkan di dalam kartu (berbeda dari ResepKu).
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -16,25 +13,24 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
 
-  bool _isRegister = false; // false = masuk, true = daftar
-  bool _loading = false; // tombol dimatikan selama request berjalan
-  bool _obscure = true; // password disembunyikan
+  bool _isRegister = false;
+  bool _loading = false;
+  bool _obscure = true;
   String? _error;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    // Format diperiksa di aplikasi dulu, sebelum request ke Firebase
     if (!_formKey.currentState!.validate()) return;
 
-    // Dibaca SEBELUM await: setelah await, halaman ini mungkin sudah diganti
-    // HomePage oleh AuthGate sehingga context tidak boleh dipakai lagi.
     final auth = context.read<AuthService>();
     setState(() {
       _loading = true;
@@ -48,11 +44,9 @@ class _LoginPageState extends State<LoginPage> {
       } else {
         await auth.signIn(email, password);
       }
-      // Berhasil: AuthGate otomatis menampilkan HomePage
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
-      // mounted = false bila halaman ini sudah dibuang (login berhasil)
       if (mounted) setState(() => _loading = false);
     }
   }
@@ -66,6 +60,13 @@ class _LoginPageState extends State<LoginPage> {
     return null;
   }
 
+  String? _validateConfirm(String? value) {
+    if (!_isRegister) return null;
+    if (value == null || value.isEmpty) return 'Ulangi password Anda';
+    if (value != _passwordController.text) return 'Password tidak sama';
+    return null;
+  }
+
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'Password wajib diisi';
     if (_isRegister && value.length < 6) return 'Minimal 6 karakter';
@@ -76,7 +77,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: scheme.primary, // latar biru di belakang kartu
+      backgroundColor: scheme.primary,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -135,6 +136,19 @@ class _LoginPageState extends State<LoginPage> {
                       validator: _validatePassword,
                       onFieldSubmitted: (_) => _submit(),
                     ),
+                    if (_isRegister) ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _confirmController,
+                        obscureText: _obscure,
+                        decoration: const InputDecoration(
+                          labelText: 'Konfirmasi password',
+                          prefixIcon: Icon(Icons.lock_reset),
+                        ),
+                        validator: _validateConfirm,
+                        onFieldSubmitted: (_) => _submit(),
+                      ),
+                    ],
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Text(
@@ -160,6 +174,7 @@ class _LoginPageState extends State<LoginPage> {
                           : () => setState(() {
                                 _isRegister = !_isRegister;
                                 _error = null;
+                                _confirmController.clear();
                               }),
                       child: Text(
                         _isRegister

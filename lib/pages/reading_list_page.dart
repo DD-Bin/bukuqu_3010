@@ -4,9 +4,6 @@ import 'package:bukuqu_3010/widgets/book_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// Halaman daftar "ingin dibaca" yang tersimpan di SQLite.
-/// Sumber: Modul 6 Langkah C.5 (Consumer) dan Modul 9 Langkah C.4
-/// versi ListView.separated + Dismissible (geser untuk menghapus).
 class ReadingListPage extends StatelessWidget {
   const ReadingListPage({super.key});
 
@@ -30,8 +27,6 @@ class ReadingListPage extends StatelessWidget {
             separatorBuilder: (context, index) => const Divider(height: 1),
             itemBuilder: (context, index) {
               final book = items[index].book;
-              // Gesture selain tap: geser ke kiri untuk menghapus.
-              // key wajib unik dan stabil, jadi memakai id buku, bukan index.
               return Dismissible(
                 key: ValueKey(book.id),
                 direction: DismissDirection.endToStart,

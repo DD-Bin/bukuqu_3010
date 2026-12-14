@@ -1,5 +1,3 @@
-// Unit test model Book: membaca JSON dari Open Library.
-// Pola test fromJson mengikuti Modul 8 Latihan 3.
 import 'package:bukuqu_3010/models/book.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,7 +13,7 @@ void main() {
       'subject': ['Fiction', 'Indonesia'],
     });
 
-    expect(book.id, 'OL82563W'); // awalan "/works/" dibuang
+    expect(book.id, 'OL82563W');
     expect(book.title, 'Laskar Pelangi');
     expect(book.authorText, 'Andrea Hirata');
     expect(book.yearText, '2005');
@@ -34,7 +32,7 @@ void main() {
     expect(book.authorText, 'Penulis tidak diketahui');
     expect(book.yearText, '-');
     expect(book.editionCount, 0);
-    expect(book.coverUrl(), ''); // tanpa sampul -> placeholder
+    expect(book.coverUrl(), '');
   });
 
   test('toJson lalu fromJson menghasilkan buku yang sama', () {

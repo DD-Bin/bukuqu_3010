@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Tampilan error state: pesan dan tombol untuk mencoba lagi.
-/// Sumber: Modul 8 Langkah B.3 (ErrorView), tanpa perubahan berarti.
 class ErrorView extends StatelessWidget {
   const ErrorView({super.key, required this.message, required this.onRetry});
 

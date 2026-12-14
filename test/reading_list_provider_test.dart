@@ -1,5 +1,3 @@
-// Unit test ReadingListProvider dengan penyimpanan di memori (tanpa SQLite).
-// Pola diadaptasi dari Modul 9 Bagian D.
 import 'package:bukuqu_3010/models/book.dart';
 import 'package:bukuqu_3010/providers/reading_list_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,19 +17,18 @@ void main() {
     await provider.toggle(book);
     expect(provider.contains(book), isTrue);
     expect(provider.count, 1);
-    expect(store.rows.length, 1); // ditulis ke penyimpanan
+    expect(store.rows.length, 1);
 
     await provider.toggle(book);
     expect(provider.contains(book), isFalse);
     expect(store.rows, isEmpty);
-    expect(notified, 2); // setiap perubahan memanggil notifyListeners
+    expect(notified, 2);
   });
 
   test('load membaca isi penyimpanan saat aplikasi dibuka', () async {
     final store = MemoryReadingListStore();
     await ReadingListProvider(store).toggle(book);
 
-    // Provider baru = aplikasi dibuka ulang
     final reopened = ReadingListProvider(store);
     await reopened.load();
 

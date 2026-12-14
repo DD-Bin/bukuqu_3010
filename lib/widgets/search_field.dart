@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Kotak pencarian di beranda beserta tombol hapus.
-/// Dipisah dari HomePage agar HomePage hanya berisi logika data.
 class SearchField extends StatelessWidget {
   const SearchField({
     super.key,
@@ -12,15 +10,13 @@ class SearchField extends StatelessWidget {
   });
 
   final TextEditingController controller;
-  final ValueChanged<String> onChanged; // setiap ketikan (untuk debounce)
-  final ValueChanged<String> onSubmitted; // tombol cari di keyboard
-  final VoidCallback onClear; // tombol hapus (X)
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmitted;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Latar biru menyambung dengan AppBar dan membulat di bawah,
-    // sehingga kotak pencarian tampak menjadi bagian dari header.
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       decoration: BoxDecoration(
@@ -40,7 +36,6 @@ class SearchField extends StatelessWidget {
             icon: const Icon(Icons.clear),
             onPressed: onClear,
           ),
-          // Bentuk pil berlatar terang di atas header biru
           fillColor: scheme.surface,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(28),

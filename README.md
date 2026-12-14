@@ -92,4 +92,4 @@ Hasil: `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`.
 
 ## Sumber kode
 
-Sebagian besar kode diadaptasi dari project ResepKu pada Modul Praktikum 6–10. Setiap file mencantumkan asalnya di komentar (misalnya `// Sumber: Modul 9 Langkah B.4`). Bagian yang tidak berasal dari modul (BookService untuk Open Library, pencarian, halaman detail, dan model Book) dibuat dengan bantuan AI (Claude) dan dicatat di laporan.
+Sebagian besar kode diadaptasi dari Modul Praktikum 6–10. Setiap file mencantumkan asalnya di komentar (misalnya `// Sumber: Modul 9 Langkah B.4`). Bagian yang tidak berasal dari modul (BookService untuk Open Library, pencarian, halaman detail, dan model Book) dibuat dengan bantuan AI (Claude) dan dicatat di laporan.

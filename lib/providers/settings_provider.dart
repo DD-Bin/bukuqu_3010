@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Pengaturan aplikasi yang disimpan di HP dengan SharedPreferencesAsync.
-/// Sumber: Modul 9 Langkah A.2 (SettingsProvider), tanpa perubahan berarti.
 class SettingsProvider extends ChangeNotifier {
   SettingsProvider({SharedPreferencesAsync? prefs})
       : _prefs = prefs ?? SharedPreferencesAsync();
 
-  // Daftar key shared_preferences (dicantumkan juga di laporan)
   static const keyGrid = 'is_grid';
   static const keyDark = 'is_dark';
 
   final SharedPreferencesAsync _prefs;
 
-  // Nilai saat ini disimpan di field agar build() dapat membacanya tanpa await
   bool _isGrid = false;
   bool _isDark = false;
 
@@ -21,9 +17,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get isDark => _isDark;
   ThemeMode get themeMode => _isDark ? ThemeMode.dark : ThemeMode.light;
 
-  /// Dipanggil sekali di main, sebelum runApp.
   Future<void> load() async {
-    // null berarti key belum pernah disimpan (pembukaan pertama)
     _isGrid = await _prefs.getBool(keyGrid) ?? false;
     _isDark = await _prefs.getBool(keyDark) ?? false;
     notifyListeners();
@@ -31,8 +25,8 @@ class SettingsProvider extends ChangeNotifier {
 
   Future<void> setGrid(bool value) async {
     _isGrid = value;
-    notifyListeners(); // tampilan berubah lebih dulu
-    await _prefs.setBool(keyGrid, value); // lalu disimpan
+    notifyListeners();
+    await _prefs.setBool(keyGrid, value);
   }
 
   Future<void> setDark(bool value) async {

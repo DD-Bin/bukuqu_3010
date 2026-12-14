@@ -1,4 +1,3 @@
-// Objek tiruan untuk pengujian: tanpa Firebase dan tanpa SQLite.
 import 'dart:async';
 
 import 'package:bukuqu_3010/models/book.dart';
@@ -7,8 +6,6 @@ import 'package:bukuqu_3010/services/auth_service.dart';
 import 'package:bukuqu_3010/services/book_cache.dart';
 import 'package:bukuqu_3010/services/reading_list_database.dart';
 
-/// AuthService tiruan: tanpa Firebase. Password yang benar hanya [password].
-/// Sumber: Modul 10 Langkah D.1 (FakeAuthService).
 class FakeAuthService implements AuthService {
   FakeAuthService({String? signedInAs, this.password = 'rahasia123'})
       : _email = signedInAs;
@@ -19,7 +16,7 @@ class FakeAuthService implements AuthService {
 
   @override
   Stream<String?> authStateChanges() async* {
-    yield _email; // status saat ini dikirim lebih dulu, seperti Firebase
+    yield _email;
     yield* _changes.stream;
   }
 
@@ -46,14 +43,11 @@ class FakeAuthService implements AuthService {
   Future<void> signOut() async => _set(null);
 }
 
-/// ReadingListStore di memori, pengganti SQLite saat pengujian.
-/// Diadaptasi dari Modul 9 Langkah D.2 (MemoryFavoriteStore).
 class MemoryReadingListStore implements ReadingListStore {
   final List<SavedBook> rows = [];
 
   @override
   Future<List<SavedBook>> getAll() async {
-    // Terbaru di atas, sama seperti query di ReadingListDatabase
     return [...rows]..sort((a, b) => b.savedAt.compareTo(a.savedAt));
   }
 
@@ -69,7 +63,6 @@ class MemoryReadingListStore implements ReadingListStore {
   }
 }
 
-/// BookCache di memori, pengganti SQLite saat pengujian.
 class MemoryBookCache implements BookCache {
   final Map<String, List<Book>> saved = {};
 

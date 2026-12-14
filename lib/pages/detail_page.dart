@@ -6,8 +6,6 @@ import 'package:bukuqu_3010/widgets/bookmark_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// Halaman detail buku. Objek Book dikirim dari halaman daftar
-/// melalui constructor (pola Modul 6 Langkah A.5).
 class DetailPage extends StatefulWidget {
   const DetailPage({super.key, required this.book});
 
@@ -23,7 +21,6 @@ class _DetailPageState extends State<DetailPage> {
   @override
   void initState() {
     super.initState();
-    // Future dibuat SEKALI di initState, bukan di build() (Modul 8 Langkah B.4)
     _loadDescription();
   }
 
@@ -40,12 +37,9 @@ class _DetailPageState extends State<DetailPage> {
       appBar: AppBar(
         title: const Text('Detail Buku'),
         actions: [
-          // colored: false agar ikon terlihat di atas AppBar berwarna
           BookmarkButton(book: book, colored: false),
         ],
       ),
-      // BONUS (responsif): isi detail dibatasi 720 dp dan diletakkan di tengah,
-      // sehingga di tablet atau landscape teks tidak melebar terlalu panjang.
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
@@ -56,7 +50,6 @@ class _DetailPageState extends State<DetailPage> {
             child: SizedBox(
               width: 180,
               height: 270,
-              // Tag sama dengan di daftar dan grid, jadi sampul beranimasi
               child: BookHero(
                 bookId: book.id,
                 child: ClipRRect(
@@ -88,7 +81,6 @@ class _DetailPageState extends State<DetailPage> {
           const SizedBox(height: 24),
           Text('Deskripsi', style: textTheme.titleLarge),
           const SizedBox(height: 8),
-          // Deskripsi diambil dari endpoint kedua: GET /works/{id}.json
           FutureBuilder<String?>(
             future: _descriptionFuture,
             builder: (context, snapshot) {

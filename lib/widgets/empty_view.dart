@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Keadaan kosong (W4): request berhasil tetapi tidak ada data.
 class EmptyView extends StatelessWidget {
   const EmptyView({super.key, required this.message});
 

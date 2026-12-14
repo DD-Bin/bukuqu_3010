@@ -1,15 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// Kontrak autentikasi. Widget hanya mengenal kontrak ini, sehingga
-/// widget test dapat memakai FakeAuthService tanpa Firebase.
-///
-/// Sumber: Modul 10 Langkah B.4 (AuthService dan FirebaseAuthService),
-/// tanpa perubahan berarti.
 abstract interface class AuthService {
-  /// Mengirim email user setiap kali status login berubah (null = belum login).
   Stream<String?> authStateChanges();
 
-  /// Email user yang sedang login, atau null.
   String? get currentEmail;
 
   Future<void> signIn(String email, String password);
@@ -17,7 +10,6 @@ abstract interface class AuthService {
   Future<void> signOut();
 }
 
-/// Error autentikasi dengan pesan yang siap ditampilkan kepada user.
 class AuthException implements Exception {
   AuthException(this.message);
 
@@ -27,14 +19,12 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-/// Implementasi AuthService dengan Firebase Authentication (email/password).
 class FirebaseAuthService implements AuthService {
   FirebaseAuthService([FirebaseAuth? auth])
       : _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseAuth _auth;
 
-  // User Firebase diubah menjadi email saja (null bila belum login)
   @override
   Stream<String?> authStateChanges() =>
       _auth.authStateChanges().map((user) => user?.email);
@@ -54,7 +44,6 @@ class FirebaseAuthService implements AuthService {
   @override
   Future<void> register(String email, String password) async {
     try {
-      // Setelah akun dibuat, Firebase otomatis menganggap user sudah login
       await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
@@ -67,14 +56,9 @@ class FirebaseAuthService implements AuthService {
   @override
   Future<void> signOut() => _auth.signOut();
 
-  /// Kode error Firebase -> pesan untuk user.
-  /// Switch expression (Dart 3): setiap kasus menghasilkan nilai,
-  /// dan _ menangkap semua kode yang tidak disebut.
   static String messageFor(String code) {
     return switch (code) {
       'invalid-email' => 'Format email tidak valid.',
-      // Firebase versi baru menyamarkan "email tidak terdaftar" dan
-      // "password salah" menjadi invalid-credential (lebih aman)
       'invalid-credential' ||
       'wrong-password' ||
       'user-not-found' =>
