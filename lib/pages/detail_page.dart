@@ -1,9 +1,8 @@
 import 'package:bukuqu_3010/models/book.dart';
-import 'package:bukuqu_3010/providers/reading_list_provider.dart';
 import 'package:bukuqu_3010/services/book_service.dart';
 import 'package:bukuqu_3010/widgets/book_cover.dart';
 import 'package:bukuqu_3010/widgets/book_hero.dart';
-import 'package:bukuqu_3010/widgets/bookmark_icon.dart';
+import 'package:bukuqu_3010/widgets/bookmark_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -37,16 +36,12 @@ class _DetailPageState extends State<DetailPage> {
   Widget build(BuildContext context) {
     final book = widget.book;
     final textTheme = Theme.of(context).textTheme;
-    final isSaved = context.watch<ReadingListProvider>().contains(book);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detail Buku'),
         actions: [
-          IconButton(
-            tooltip: isSaved ? 'Hapus dari ingin dibaca' : 'Tambah ke ingin dibaca',
-            icon: BookmarkIcon(isSaved: isSaved),
-            onPressed: () => context.read<ReadingListProvider>().toggle(book),
-          ),
+          // colored: false agar ikon terlihat di atas AppBar berwarna
+          BookmarkButton(book: book, colored: false),
         ],
       ),
       // BONUS (responsif): isi detail dibatasi 720 dp dan diletakkan di tengah,

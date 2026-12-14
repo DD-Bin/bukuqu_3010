@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 /// Halaman masuk dan daftar (satu form, dua mode).
-/// Sumber: Modul 10 Langkah B.6 (LoginPage). Perubahan: teks judul BukuQu.
+/// Sumber: Modul 10 Langkah B.6 (LoginPage). Perubahan: teks judul BukuQu,
+/// latar biru, dan form diletakkan di dalam kartu (berbeda dari ResepKu).
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -75,13 +76,17 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
+      backgroundColor: scheme.primary, // latar biru di belakang kartu
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
-              child: Form(
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,6 +97,12 @@ class _LoginPageState extends State<LoginPage> {
                       _isRegister ? 'Buat akun BukuQu' : 'Masuk ke BukuQu',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Katalog buku pribadimu',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 24),
                     TextFormField(
@@ -157,6 +168,8 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ],
+                ),
+              ),
                 ),
               ),
             ),

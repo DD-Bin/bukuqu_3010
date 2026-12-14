@@ -18,8 +18,15 @@ class SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    final scheme = Theme.of(context).colorScheme;
+    // Latar biru menyambung dengan AppBar dan membulat di bawah,
+    // sehingga kotak pencarian tampak menjadi bagian dari header.
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+      ),
       child: TextField(
         controller: controller,
         textInputAction: TextInputAction.search,
@@ -33,7 +40,12 @@ class SearchField extends StatelessWidget {
             icon: const Icon(Icons.clear),
             onPressed: onClear,
           ),
-          border: const OutlineInputBorder(),
+          // Bentuk pil berlatar terang di atas header biru
+          fillColor: scheme.surface,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(28),
+            borderSide: BorderSide.none,
+          ),
           isDense: true,
         ),
       ),
