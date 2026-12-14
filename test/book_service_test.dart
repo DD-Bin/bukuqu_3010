@@ -29,6 +29,7 @@ void main() {
     expect(requested.path, '/search.json');
     expect(requested.queryParameters['q'], 'fiksi');
     expect(requested.queryParameters['limit'], '20');
+    expect(requested.queryParameters['page'], '1'); // halaman pertama
     expect(books.map((b) => b.title), ['Buku Satu', 'Buku Dua']);
   });
 

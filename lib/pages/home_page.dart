@@ -13,8 +13,10 @@ import 'package:provider/provider.dart';
 
 /// Halaman daftar buku dari Open Library.
 ///
-/// Pola FutureBuilder, _reload, dan pull-to-refresh diadaptasi dari
-/// Modul 8 Langkah B.4. Tambahan: kotak pencarian dan keadaan "kosong".
+/// Empat keadaan data (loading, data, kosong, error + coba lagi) dan
+/// pull-to-refresh mengikuti Modul 8 Langkah B.4. Karena ada BONUS paginasi
+/// (infinite scroll), FutureBuilder diganti state biasa: daftar buku disimpan
+/// di [_books] dan halaman berikutnya DITAMBAHKAN ke daftar itu.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -26,7 +28,13 @@ class _HomePageState extends State<HomePage> {
   /// Kata kunci awal saat aplikasi dibuka (sama dengan URL API yang didaftarkan).
   static const _defaultQuery = 'subject:fiction';
 
+  /// Jumlah buku per halaman API.
+  static const _pageSize = 20;
+
   final _searchController = TextEditingController();
+
+  /// Membaca posisi gulir untuk memuat halaman berikutnya (paginasi).
+  final _scrollController = ScrollController();
 
   /// BONUS (debounce): menunda pencarian sampai pengguna berhenti mengetik.
   /// Tanpa debounce, mengetik "harry" akan mengirim 5 request (h, ha, har, ...).
@@ -34,29 +42,104 @@ class _HomePageState extends State<HomePage> {
   static const _debounceDelay = Duration(milliseconds: 500);
 
   String _query = _defaultQuery;
-  late Future<List<Book>> _booksFuture;
+  final List<Book> _books = []; // semua buku yang sudah dimuat
+  int _page = 0; // halaman terakhir yang sudah dimuat
+  bool _loading = true; // sedang memuat halaman pertama
+  bool _loadingMore = false; // sedang memuat halaman berikutnya
+  bool _hasMore = true; // apakah masih ada halaman berikutnya
+  Object? _error; // error saat memuat halaman pertama
+
+  /// Nomor permintaan. Jika pengguna mencari kata lain sebelum request lama
+  /// selesai, hasil request lama diabaikan agar tidak menimpa hasil baru.
+  int _requestId = 0;
 
   @override
   void initState() {
     super.initState();
-    // Future dibuat SEKALI di initState, bukan di build().
-    // Jika ditulis di build(), setiap setState akan mengirim request baru.
-    _booksFuture = context.read<BookService>().searchBooks(_query);
+    _scrollController.addListener(_onScroll);
+    _loadFirstPage();
   }
 
   @override
   void dispose() {
     _searchController.dispose(); // controller wajib di-dispose
+    _scrollController.dispose();
     _debounce?.cancel(); // timer yang masih berjalan dibatalkan
     super.dispose();
   }
 
-  /// Membuat Future baru, lalu setState agar FutureBuilder memakainya.
-  /// Dipakai tombol "Coba lagi" dan pull-to-refresh.
-  void _reload() {
+  /// Memuat halaman pertama: saat dibuka, mencari, coba lagi, dan refresh.
+  Future<void> _loadFirstPage() async {
+    // Dibaca sebelum await (aturan yang sama dengan LoginPage)
+    final service = context.read<BookService>();
+    final requestId = ++_requestId;
     setState(() {
-      _booksFuture = context.read<BookService>().searchBooks(_query);
+      _loading = true;
+      _loadingMore = false;
+      _error = null;
     });
+    try {
+      final books = await service.searchBooks(_query, limit: _pageSize);
+      // Halaman sudah ditutup, atau sudah ada pencarian yang lebih baru
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _books
+          ..clear()
+          ..addAll(books);
+        _page = 1;
+        // Halaman penuh berarti kemungkinan masih ada halaman berikutnya
+        _hasMore = books.length == _pageSize;
+      });
+    } catch (e) {
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _books.clear();
+        _error = e;
+      });
+    } finally {
+      if (mounted && requestId == _requestId) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  /// BONUS (paginasi): memuat halaman berikutnya lalu menambahkannya
+  /// ke akhir daftar. Dipanggil saat daftar digulir mendekati bawah.
+  Future<void> _loadMore() async {
+    if (_loading || _loadingMore || !_hasMore || _error != null) return;
+    final service = context.read<BookService>();
+    final messenger = ScaffoldMessenger.of(context);
+    final requestId = _requestId;
+    setState(() => _loadingMore = true);
+    try {
+      final books = await service.searchBooks(
+        _query,
+        page: _page + 1,
+        limit: _pageSize,
+      );
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _books.addAll(books);
+        _page++;
+        _hasMore = books.length == _pageSize;
+      });
+    } catch (e) {
+      if (!mounted || requestId != _requestId) return;
+      // Daftar yang sudah tampil tetap ada; cukup beri tahu lewat SnackBar
+      messenger.showSnackBar(
+        SnackBar(content: Text('Gagal memuat buku berikutnya. $e')),
+      );
+    } finally {
+      if (mounted && requestId == _requestId) {
+        setState(() => _loadingMore = false);
+      }
+    }
+  }
+
+  /// Dipanggil setiap kali daftar digulir. Jika sisa jarak ke bawah
+  /// kurang dari 300 piksel, halaman berikutnya mulai dimuat.
+  void _onScroll() {
+    if (_scrollController.position.extentAfter < 300) _loadMore();
   }
 
   /// Dipanggil setiap kali isi kotak pencarian berubah.
@@ -79,21 +162,10 @@ class _HomePageState extends State<HomePage> {
   void _search(String text) {
     _debounce?.cancel(); // tombol cari ditekan: tidak perlu menunggu timer
     final query = text.trim();
-    setState(() {
-      _query = query.isEmpty ? _defaultQuery : query;
-      _booksFuture = context.read<BookService>().searchBooks(_query);
-    });
-  }
-
-  /// Dipanggil RefreshIndicator saat daftar ditarik ke bawah.
-  /// onRefresh wajib mengembalikan Future agar indikator tahu kapan berhenti.
-  Future<void> _refresh() async {
-    _reload();
-    try {
-      await _booksFuture;
-    } catch (_) {
-      // error sudah ditampilkan oleh FutureBuilder
-    }
+    _query = query.isEmpty ? _defaultQuery : query;
+    // Hasil baru dimulai dari atas daftar
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    _loadFirstPage();
   }
 
   @override
@@ -157,87 +229,98 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           // Expanded: daftar mengisi sisa layar di dalam Column (Modul 7)
-          Expanded(
-            child: FutureBuilder<List<Book>>(
-              future: _booksFuture,
-              builder: (context, snapshot) {
-                final isLoading =
-                    snapshot.connectionState == ConnectionState.waiting;
-
-                // 1. Loading state (hanya bila belum ada data sama sekali)
-                if (isLoading && !snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                // 2. Error state, lengkap dengan tombol coba lagi
-                if (snapshot.hasError) {
-                  return ErrorView(
-                    message: 'Gagal memuat buku.\n${snapshot.error}',
-                    onRetry: _reload,
-                  );
-                }
-
-                // 3. Keadaan kosong: request berhasil tetapi tidak ada hasil
-                final books = snapshot.data ?? [];
-                if (books.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Tidak ada buku untuk "$_query".\n'
-                        'Coba kata kunci lain.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  );
-                }
-
-                // 4. Data state
-                return Column(
-                  children: [
-                    // Saat mencari ulang, data lama tetap tampil dan
-                    // garis progres kecil menandakan request sedang berjalan.
-                    if (isLoading) const LinearProgressIndicator(),
-                    Expanded(
-                      child: RefreshIndicator(
-                        onRefresh: _refresh,
-                        child: isGrid ? _buildGrid(books) : _buildList(books),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
+          Expanded(child: _buildBody(isGrid)),
         ],
       ),
     );
   }
 
-  Widget _buildList(List<Book> books) {
-    return ListView.builder(
-      itemCount: books.length,
-      // BONUS (responsif): di layar lebar daftar tidak melebar penuh,
-      // tetapi dibatasi 720 dp di tengah agar tetap mudah dibaca.
-      itemBuilder: (context, index) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: BookTile(book: books[index]),
+  /// Memilih tampilan sesuai keadaan data (W4).
+  Widget _buildBody(bool isGrid) {
+    // 1. Loading state (hanya bila belum ada data sama sekali)
+    if (_loading && _books.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    // 2. Error state, lengkap dengan tombol coba lagi
+    if (_error != null) {
+      return ErrorView(
+        message: 'Gagal memuat buku.\n$_error',
+        onRetry: _loadFirstPage,
+      );
+    }
+
+    // 3. Keadaan kosong: request berhasil tetapi tidak ada hasil
+    if (_books.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'Tidak ada buku untuk "$_query".\nCoba kata kunci lain.',
+            textAlign: TextAlign.center,
+          ),
         ),
-      ),
+      );
+    }
+
+    // 4. Data state
+    return Column(
+      children: [
+        // Saat mencari ulang, data lama tetap tampil dan
+        // garis progres kecil menandakan request sedang berjalan.
+        if (_loading) const LinearProgressIndicator(),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _loadFirstPage, // tarik ke bawah = muat ulang
+            child: isGrid ? _buildGrid() : _buildList(),
+          ),
+        ),
+        // Garis progres di bawah saat halaman berikutnya sedang dimuat
+        if (_loadingMore) const LinearProgressIndicator(),
+      ],
+    );
+  }
+
+  Widget _buildList() {
+    return ListView.builder(
+      controller: _scrollController,
+      // Satu baris tambahan di akhir untuk keterangan paginasi
+      itemCount: _books.length + 1,
+      itemBuilder: (context, index) {
+        if (index == _books.length) return _buildListEnd();
+        // BONUS (responsif): di layar lebar daftar tidak melebar penuh,
+        // tetapi dibatasi 720 dp di tengah agar tetap mudah dibaca.
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: BookTile(book: _books[index]),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Keterangan di akhir daftar: semua buku sudah dimuat, atau ruang kosong
+  /// tempat halaman berikutnya akan muncul.
+  Widget _buildListEnd() {
+    if (_hasMore) return const SizedBox(height: 48);
+    return const Padding(
+      padding: EdgeInsets.all(16),
+      child: Text('Semua buku sudah ditampilkan', textAlign: TextAlign.center),
     );
   }
 
   /// Grid (Modul 7 Langkah C.2).
   /// BONUS (responsif): jumlah kolom mengikuti lebar layar memakai
   /// LayoutBuilder, jadi di tablet atau mode landscape kolomnya bertambah.
-  Widget _buildGrid(List<Book> books) {
+  Widget _buildGrid() {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Satu kartu kira-kira selebar 180 dp: HP potret 2 kolom,
         // HP landscape 3 sampai 4 kolom, tablet lebih banyak (maksimal 6).
         final columns = (constraints.maxWidth / 180).floor().clamp(2, 6).toInt();
         return GridView.builder(
+          controller: _scrollController,
           padding: const EdgeInsets.all(8),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
@@ -246,8 +329,8 @@ class _HomePageState extends State<HomePage> {
             // lebar : tinggi. Sampul buku tinggi (2 : 3) ditambah dua baris teks.
             childAspectRatio: 0.55,
           ),
-          itemCount: books.length,
-          itemBuilder: (context, index) => BookGridCard(book: books[index]),
+          itemCount: _books.length,
+          itemBuilder: (context, index) => BookGridCard(book: _books[index]),
         );
       },
     );

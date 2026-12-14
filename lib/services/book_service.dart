@@ -25,12 +25,23 @@ class BookService {
   /// Open Library meminta aplikasi mengirim User-Agent yang jelas.
   static const _headers = {'User-Agent': 'BukuQu/1.0 (tugas kuliah Unand)'};
 
-  /// GET /search.json?q=... — mencari buku berdasarkan kata kunci.
-  Future<List<Book>> searchBooks(String query, {int limit = 20}) async {
+  /// GET /search.json?q=...&page=... — mencari buku berdasarkan kata kunci.
+  /// [page] dimulai dari 1. Setiap halaman berisi paling banyak [limit] buku
+  /// (BONUS paginasi: halaman berikutnya dimuat saat daftar digulir ke bawah).
+  Future<List<Book>> searchBooks(
+    String query, {
+    int page = 1,
+    int limit = 20,
+  }) async {
     // replace(queryParameters: ...) meng-encode spasi dan karakter khusus
     // dengan benar (saran Latihan 1 Modul 8).
     final uri = Uri.parse('$_baseUrl/search.json').replace(
-      queryParameters: {'q': query, 'fields': _fields, 'limit': '$limit'},
+      queryParameters: {
+        'q': query,
+        'fields': _fields,
+        'limit': '$limit',
+        'page': '$page',
+      },
     );
     final body = await _getJson(uri);
     final docs = body['docs'] as List<dynamic>? ?? const [];
