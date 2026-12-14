@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bukuqu_3010/models/book.dart';
 import 'package:bukuqu_3010/pages/settings_page.dart';
 import 'package:bukuqu_3010/providers/settings_provider.dart';
@@ -25,6 +27,12 @@ class _HomePageState extends State<HomePage> {
   static const _defaultQuery = 'subject:fiction';
 
   final _searchController = TextEditingController();
+
+  /// BONUS (debounce): menunda pencarian sampai pengguna berhenti mengetik.
+  /// Tanpa debounce, mengetik "harry" akan mengirim 5 request (h, ha, har, ...).
+  Timer? _debounce;
+  static const _debounceDelay = Duration(milliseconds: 500);
+
   String _query = _defaultQuery;
   late Future<List<Book>> _booksFuture;
 
@@ -39,6 +47,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _searchController.dispose(); // controller wajib di-dispose
+    _debounce?.cancel(); // timer yang masih berjalan dibatalkan
     super.dispose();
   }
 
@@ -50,8 +59,25 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  /// Dipanggil saat pengguna menekan tombol cari di keyboard.
+  /// Dipanggil setiap kali isi kotak pencarian berubah.
+  /// Timer lama dibatalkan, lalu timer baru dimulai. Pencarian baru benar-benar
+  /// dijalankan jika selama 500 ms tidak ada ketikan lagi.
+  void _onSearchChanged(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(_debounceDelay, () {
+      // Halaman mungkin sudah ditutup ketika timer selesai
+      if (!mounted) return;
+      // Kata kunci sama dengan yang sedang tampil: tidak perlu request ulang
+      final query = text.trim().isEmpty ? _defaultQuery : text.trim();
+      if (query == _query) return;
+      _search(text);
+    });
+  }
+
+  /// Menjalankan pencarian: dari tombol cari di keyboard, tombol hapus,
+  /// atau dari timer debounce.
   void _search(String text) {
+    _debounce?.cancel(); // tombol cari ditekan: tidak perlu menunggu timer
     final query = text.trim();
     setState(() {
       _query = query.isEmpty ? _defaultQuery : query;
@@ -112,7 +138,8 @@ class _HomePageState extends State<HomePage> {
             child: TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
-              onSubmitted: _search,
+              onChanged: _onSearchChanged, // bonus: debounce
+              onSubmitted: _search, // tombol cari di keyboard tetap berfungsi
               decoration: InputDecoration(
                 hintText: 'Cari judul atau penulis',
                 prefixIcon: const Icon(Icons.search),
